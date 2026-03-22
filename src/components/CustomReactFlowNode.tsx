@@ -14,20 +14,33 @@ const CustomNode = ({ data, id, selected }: { data: RFNodeData; id: string; sele
   );
 
   useLayoutEffect(() => {
-    const container = Object.values(rowRefs.current)[0]?.offsetParent;
-    if (!(container instanceof HTMLElement)) return;
+    const updateOffsets = () => {
+      const container = Object.values(rowRefs.current)[0]?.offsetParent;
+      if (!(container instanceof HTMLElement)) return;
 
-    const containerRect = container.getBoundingClientRect();
-    const offsets: Record<string, number> = {};
+      const containerRect = container.getBoundingClientRect();
+      const offsets: Record<string, number> = {};
 
-    for (const [key, row] of Object.entries(rowRefs.current)) {
-      if (!row) continue;
+      for (const [key, row] of Object.entries(rowRefs.current)) {
+        if (!row) continue;
 
-      const rect = row.getBoundingClientRect();
-      offsets[key] = rect.top + rect.height / 2 - containerRect.top;
+        const rect = row.getBoundingClientRect();
+        offsets[key] = rect.top + rect.height / 2 - containerRect.top;
+      }
+
+      setHandleOffsets(offsets);
+    };
+
+    updateOffsets();
+
+    const firstRow = Object.values(rowRefs.current)[0];
+    const container = firstRow?.offsetParent;
+
+    if (container instanceof HTMLElement) {
+      const observer = new ResizeObserver(updateOffsets);
+      observer.observe(container);
+      return () => observer.disconnect();
     }
-
-    setHandleOffsets(offsets);
   }, [data.nodeData]);
 
   return (
